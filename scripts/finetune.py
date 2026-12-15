@@ -1,14 +1,15 @@
-"""Fine-tune XLM-RoBERTa (or another encoder) for Raaye sentiment.
+"""Fine-tune HingRoBERTa (default) or another encoder for Raaye sentiment.
 
-Usage (GPU recommended; see notebooks/finetune_xlmr_kaggle.ipynb):
+Usage (GPU recommended; see notebooks/finetune_kaggle.ipynb):
     python scripts/prepare_data.py
-    python scripts/finetune.py                         # LoRA, normalized text
-    python scripts/finetune.py --full --run-name xlmr_full
-    python scripts/finetune.py --text-col text --run-name xlmr_lora_raw
+    python scripts/finetune.py                         # HingRoBERTa, full fine-tuning
+    python scripts/finetune.py --model FacebookAI/xlm-roberta-base --run-name xlmr_full
+    python scripts/finetune.py --model FacebookAI/xlm-roberta-base --lora --run-name xlmr_lora
+    python scripts/finetune.py --text-col text --run-name hingroberta_raw   # no normalization
 
 Quick CPU smoke test with a tiny model:
     python scripts/finetune.py --model optimum-intel-internal-testing/tiny-random-xlm-roberta \
-        --max-rows 64 --epochs 1 --run-name smoke
+        --lora --max-rows 64 --epochs 1 --run-name smoke
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ def main() -> None:
     p.add_argument("--model", default=d.model_name)
     p.add_argument("--run-name", default=d.run_name)
     p.add_argument("--text-col", default=d.text_col, choices=["text_norm", "text"])
-    p.add_argument("--full", action="store_true", help="full fine-tuning instead of LoRA")
+    p.add_argument("--lora", action="store_true", help="LoRA adapters instead of full fine-tuning")
     p.add_argument("--lora-r", type=int, default=d.lora_r)
     p.add_argument("--lr", type=float, default=None)
     p.add_argument("--epochs", type=float, default=d.epochs)
@@ -41,7 +42,7 @@ def main() -> None:
         model_name=a.model,
         run_name=a.run_name,
         text_col=a.text_col,
-        use_lora=not a.full,
+        use_lora=a.lora,
         lora_r=a.lora_r,
         lora_alpha=2 * a.lora_r,
         learning_rate=a.lr,

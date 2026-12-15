@@ -1,6 +1,6 @@
 # Raaye AI
 
-**Customer feedback intelligence for Pakistani businesses: understands Urdu, Roman Urdu and English, including all three mixed in one sentence.**
+**Customer feedback intelligence for Pakistani businesses: understands Urdu script and Roman Urdu, including Roman Urdu mixed with English.**
 
 > *Raaye (رائے) means "opinion" in Urdu.*
 
@@ -10,26 +10,29 @@ Most Pakistani customers don't write reviews in English. They write *"khana acha
 
 | Capability | Status |
 |---|---|
-| Sentiment (negative / neutral / positive) for Urdu, Roman Urdu and English | 🟡 Baseline done; XLM-RoBERTa LoRA pipeline ready to train on Kaggle |
+| Sentiment (negative / neutral / positive) for Urdu script and Roman Urdu | 🟢 Fine-tuned HingRoBERTa, 0.707 macro-F1 |
+| Pure English reviews | 🟡 Next: add an English dataset and measure it |
 | Roman Urdu spelling normalization (`nhi / nai / nahin → nahi`) | 🟢 Done |
 | Aspect-based sentiment (food, delivery, price, staff, quality…) | ⚪ Planned |
 | Complaint categorization (late delivery, refund, rude staff, defect…) | ⚪ Planned |
 | REST API (FastAPI on Hugging Face Spaces) | ⚪ Planned |
 | Business dashboard (Next.js on Vercel) | ⚪ Planned |
 
-## Results so far
+## Results
 
-Test set: 2,041 held-out sentences (Roman Urdu + Urdu script). Model chosen on a separate validation split. The test split is used once.
+Same 2,041 held-out test sentences for every model. The model was picked on a separate validation split, and the test split was used once.
 
-| Model | Macro-F1 | Accuracy |
-|---|---|---|
-| Majority class (floor) | 0.194 | 0.412 |
-| TF-IDF + Logistic Regression, raw text | 0.671 | 0.675 |
-| **TF-IDF + Logistic Regression, normalized text** | **0.674** | **0.678** |
-| Fine-tuned XLM-RoBERTa (LoRA) | *training on Kaggle* | |
-| Zero-shot LLM | *coming next* | |
+| Model | Trained parameters | Test macro-F1 | Roman Urdu | Urdu script |
+|---|---|---|---|---|
+| Majority class (floor) | n/a | 0.194 | | |
+| XLM-RoBERTa + LoRA | 0.53% | 0.660 | 0.656 | 0.694 |
+| XLM-RoBERTa, full fine-tuning | 100% | 0.668 | | |
+| TF-IDF + Logistic Regression | n/a | 0.674 | 0.674 | 0.648 |
+| **HingRoBERTa, full fine-tuning** | 100% | **0.707** | **0.705** | **0.732** |
 
-Full per-class and per-source numbers are in [reports/baseline.md](reports/baseline.md).
+**The takeaway: pretraining data mattered more than how many parameters we trained.** XLM-RoBERTa and HingRoBERTa have the same architecture and size. Fully fine-tuning XLM-R barely moved it and it never beat the TF-IDF baseline. HingRoBERTa, which is XLM-R further pretrained on Hinglish (Roman-script Hindi-English, very close to spoken Urdu), beat the baseline by 3.3 points, by 8.4 points on Urdu script, and improved negative-review detection from 0.646 to 0.703 F1.
+
+Full breakdown, per-class scores and limits: [reports/RESULTS.md](reports/RESULTS.md).
 
 ## Architecture (target)
 
@@ -49,7 +52,7 @@ src/raaye/
   data.py        dataset loaders, cleaning, deduplication, stratified splits
   labels.py      shared label schema
   baseline.py    TF-IDF baselines
-  finetune.py    XLM-RoBERTa fine-tuning (LoRA or full), reports vs. baseline
+  finetune.py    transformer fine-tuning (HingRoBERTa by default; LoRA optional)
   metrics.py     one scoring function shared by every model
 scripts/
   prepare_data.py   download + clean + split  ->  data/processed/
@@ -57,7 +60,7 @@ scripts/
   finetune.py       fine-tune the transformer  ->  models/<run>/, reports/<run>.md
   predict.py        try the baseline on your own sentences
 notebooks/
-  finetune_xlmr_kaggle.ipynb   one-click GPU training on Kaggle's free tier
+  finetune_kaggle.ipynb   one-click GPU training on Kaggle's free tier
 tests/              unit tests
 ```
 
@@ -77,14 +80,14 @@ pytest
 ### Fine-tuning the transformer (free GPU on Kaggle)
 
 1. Push this repo to GitHub.
-2. On Kaggle: **Create → New Notebook → File → Import Notebook**, and upload `notebooks/finetune_xlmr_kaggle.ipynb`.
+2. On Kaggle: **Create → New Notebook → File → Import Notebook → GitHub**, and pick `notebooks/finetune_kaggle.ipynb` from this repo.
 3. In the right panel, set **Accelerator: GPU T4 x2** and **Internet: On**.
-4. **Run All**. (If you fork the repo, change `REPO_URL` in the first code cell.)
+4. **Run All** (about 15 minutes). Keep the tab open: Kaggle restarts sessions that look idle, which deletes their files. If you fork the repo, change `REPO_URL` in the first code cell.
 5. Download `raaye_results.zip` from the Output panel and copy its `reports/` folder into the repo.
 
-Locally with a GPU: `pip install -e ".[train]"`, then `python scripts/finetune.py`. Run `python scripts/finetune.py --help` for full fine-tuning and the raw-text ablation.
+Locally with a GPU: `pip install -e ".[train]"`, then `python scripts/finetune.py`. `python scripts/finetune.py --help` shows how to run the XLM-R, LoRA and raw-text comparisons.
 
-**Why XLM-RoBERTa?** It was pretrained on 100 languages, including Urdu, so it starts with knowledge of the language instead of learning it from 16k sentences. **Why LoRA?** It trains about 1% of the weights. That fits easily on a free T4, and the result is a small adapter file instead of a 1 GB checkpoint.
+**Why HingRoBERTa?** It keeps XLM-RoBERTa's knowledge of Urdu script and adds Roman-script Hindi/Urdu from Hinglish pretraining, which matches how Pakistani customers actually write. **Why not LoRA?** LoRA trained only 0.53% of the weights and couldn't adapt XLM-R enough for Roman Urdu. Full fine-tuning of the 278M-parameter model still takes only about 8 minutes on a free T4.
 
 ## Data
 
@@ -98,11 +101,12 @@ Cleaning normalizes text, removes texts shorter than 3 characters, drops exact d
 ## Roadmap
 
 1. ~~Data pipeline, normalization, classical baselines~~
-2. Fine-tune XLM-RoBERTa with LoRA on Kaggle (pipeline done; results pending), then compare with a zero-shot LLM
-3. LLM-assisted labeling for aspects and complaint categories, with a human-checked sample
-4. Multi-task model: sentiment + aspects + categories
-5. ONNX export + int8 quantization; FastAPI service on Hugging Face Spaces
-6. Next.js dashboard on Vercel: upload reviews, trends, top complaints
+2. ~~Fine-tune transformers on Kaggle: HingRoBERTa beats the baseline (0.707 vs 0.674)~~
+3. Add English reviews and measure English separately; compare with a zero-shot LLM
+4. LLM-assisted labeling for aspects and complaint categories, with a human-checked sample
+5. Multi-task model: sentiment + aspects + categories
+6. ONNX export + int8 quantization; FastAPI service on Hugging Face Spaces
+7. Next.js dashboard on Vercel: upload reviews, trends, top complaints
 
 ## License
 

@@ -1,9 +1,13 @@
-"""Fine-tune a multilingual transformer (default XLM-RoBERTa base) for sentiment.
+"""Fine-tune a transformer encoder for Raaye sentiment.
 
-LoRA is on by default: only small low-rank adapters in the attention layers
-and the classification head are trained. That uses less GPU memory and
-gives a few-MB adapter file instead of a 1 GB checkpoint. Use full
-fine-tuning (use_lora=False) for comparison.
+The default is HingRoBERTa (l3cube-pune/hing-roberta) with full fine-tuning.
+HingRoBERTa is XLM-RoBERTa base further pretrained on Hinglish (Hindi-English
+in Roman script), so it knows Roman-script Hindi/Urdu as well as Urdu script.
+On our test set it beat the TF-IDF baseline by 3.3 macro-F1 points, while
+plain XLM-RoBERTa (LoRA or full) did not beat it. See reports/RESULTS.md.
+
+LoRA (use_lora=True) is kept for comparison: it trains about 0.5% of the
+weights and saves a few-MB adapter.
 
 Heavy imports (torch, transformers, peft) happen inside functions so the
 rest of the package works without them.
@@ -25,11 +29,11 @@ from raaye.metrics import score
 
 @dataclass
 class FinetuneConfig:
-    model_name: str = "FacebookAI/xlm-roberta-base"
-    run_name: str = "xlmr_lora"
+    model_name: str = "l3cube-pune/hing-roberta"
+    run_name: str = "hingroberta_full"
     text_col: str = "text_norm"  # "text" to train on raw, un-normalized text
     max_length: int = 128
-    use_lora: bool = True
+    use_lora: bool = False
     lora_r: int = 16
     lora_alpha: int = 32
     lora_dropout: float = 0.1

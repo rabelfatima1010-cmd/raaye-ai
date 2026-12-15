@@ -1,0 +1,46 @@
+# Results: sentiment model comparison
+
+All models were trained on the same 16,327 training sentences and scored once on the same 2,041 held-out test sentences (1,943 Roman Urdu, 98 Urdu script). The best epoch or configuration was picked on a separate 2,041-sentence validation split. Transformer runs used one Kaggle T4 GPU, fp16, batch 32, max length 128 and normalized text.
+
+## Overall
+
+| Model | Trained parameters | Test macro-F1 | Test accuracy | Best val macro-F1 | Train time |
+|---|---|---|---|---|---|
+| Majority class | n/a | 0.194 | 0.412 | n/a | n/a |
+| XLM-RoBERTa base + LoRA (r=16, q/k/v) | 1.48M of 279.5M (0.53%) | 0.660 | 0.668 | 0.644 | 6.0 min |
+| XLM-RoBERTa base, full fine-tuning | 278M (100%) | 0.668 | 0.673 | 0.663 | 9.5 min |
+| TF-IDF (word + char n-grams) + Logistic Regression | n/a | 0.674 | 0.678 | 0.674 | ~10 s (CPU) |
+| **HingRoBERTa, full fine-tuning** | 278M (100%) | **0.707** | **0.709** | **0.721** | 8.0 min |
+
+## By source (test macro-F1)
+
+| Model | Roman Urdu (1,943) | Urdu script (98) |
+|---|---|---|
+| TF-IDF + Logistic Regression | 0.674 | 0.648 |
+| XLM-RoBERTa + LoRA | 0.656 | 0.694 |
+| **HingRoBERTa, full fine-tuning** | **0.705** | **0.732** |
+
+## By class (test F1)
+
+| Model | Negative | Neutral | Positive |
+|---|---|---|---|
+| TF-IDF + Logistic Regression | 0.646 | 0.707 | 0.669 |
+| XLM-RoBERTa + LoRA | 0.613 | 0.715 | 0.651 |
+| **HingRoBERTa, full fine-tuning** | **0.703** | **0.724** | **0.695** |
+
+## What we learned
+
+1. **Pretraining data mattered more than how many parameters we trained.** XLM-RoBERTa and HingRoBERTa have the same architecture and the same 278M parameters. Full fine-tuning of XLM-R gained less than one point over LoRA and still didn't beat TF-IDF. HingRoBERTa, which is XLM-R further pretrained on Hinglish (Roman-script Hindi-English), beat the baseline by 3.3 points. Spoken Hindi and Urdu are very close, so it had already seen text like *"khana acha tha"*.
+2. **A tuned TF-IDF baseline is hard to beat on Roman Urdu.** Character n-grams absorb spelling variation (`nahi / nhi / nai`), which is the main difficulty in Roman Urdu. Plain XLM-R couldn't beat it.
+3. **Transformers help most on Urdu script** (+8.4 points for HingRoBERTa), where pretrained knowledge of the language counts for more than surface spelling patterns. Only 98 test sentences are in Urdu script, so that number is less certain than the Roman Urdu one.
+4. **Negative sentiment improved most** (0.646 → 0.703 F1). Negative reviews are the ones a business most needs to catch.
+5. **Full fine-tuning overfits quickly.** HingRoBERTa's validation score peaked at epoch 3 while training loss kept falling. Early stopping kept the epoch-3 weights.
+
+## Limits
+
+- The UCI Roman Urdu labels are noisy (61 sentences in the raw data appear with conflicting labels), which caps every model's score.
+- The Urdu-script set is small and has only positive/negative labels.
+- There is no English test set yet, so English performance is not measured.
+- Scores come from one run each with seed 42. Differences under about one point are within run-to-run noise.
+
+Per-run reports with confusion matrices: [baseline.md](baseline.md) and `<run_name>.md` files written by `scripts/finetune.py`.
