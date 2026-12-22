@@ -10,7 +10,7 @@ Most Pakistani customers don't write reviews in English. They write *"khana acha
 
 | Capability | Status |
 |---|---|
-| Sentiment (negative / neutral / positive) for Urdu script and Roman Urdu | 🟢 Fine-tuned HingRoBERTa, 0.707 macro-F1 |
+| Sentiment (negative / neutral / positive) for Urdu script and Roman Urdu | 🟢 Fine-tuned HingRoBERTa, 0.710 macro-F1 |
 | Pure English reviews | 🟡 Next: add an English dataset and measure it |
 | Roman Urdu spelling normalization (`nhi / nai / nahin → nahi`) | 🟢 Done |
 | Aspect-based sentiment (food, delivery, price, staff, quality…) | ⚪ Planned |
@@ -28,9 +28,9 @@ Same 2,041 held-out test sentences for every model. The model was picked on a se
 | XLM-RoBERTa + LoRA | 0.53% | 0.660 | 0.656 | 0.694 |
 | XLM-RoBERTa, full fine-tuning | 100% | 0.668 | | |
 | TF-IDF + Logistic Regression | n/a | 0.674 | 0.674 | 0.648 |
-| **HingRoBERTa, full fine-tuning** | 100% | **0.707** | **0.705** | **0.732** |
+| **HingRoBERTa, full fine-tuning** | 100% | **0.710** | **0.706** | **0.775** |
 
-**The takeaway: pretraining data mattered more than how many parameters we trained.** XLM-RoBERTa and HingRoBERTa have the same architecture and size. Fully fine-tuning XLM-R barely moved it and it never beat the TF-IDF baseline. HingRoBERTa, which is XLM-R further pretrained on Hinglish (Roman-script Hindi-English, very close to spoken Urdu), beat the baseline by 3.3 points, by 8.4 points on Urdu script, and improved negative-review detection from 0.646 to 0.703 F1.
+**The takeaway: pretraining data mattered more than how many parameters we trained.** XLM-RoBERTa and HingRoBERTa have the same architecture and size. Fully fine-tuning XLM-R barely moved it and it never beat the TF-IDF baseline. HingRoBERTa, which is XLM-R further pretrained on Hinglish (Roman-script Hindi-English, very close to spoken Urdu), beat the baseline by 3.6 points overall and 12.7 points on Urdu script, and improved negative-review detection from 0.646 to 0.713 F1.
 
 Full breakdown, per-class scores and limits: [reports/RESULTS.md](reports/RESULTS.md).
 
@@ -101,7 +101,7 @@ Cleaning normalizes text, removes texts shorter than 3 characters, drops exact d
 ## Roadmap
 
 1. ~~Data pipeline, normalization, classical baselines~~
-2. ~~Fine-tune transformers on Kaggle: HingRoBERTa beats the baseline (0.707 vs 0.674)~~
+2. ~~Fine-tune transformers on Kaggle: HingRoBERTa beats the baseline (0.710 vs 0.674)~~
 3. Add English reviews and measure English separately; compare with a zero-shot LLM
 4. LLM-assisted labeling for aspects and complaint categories, with a human-checked sample
 5. Multi-task model: sentiment + aspects + categories

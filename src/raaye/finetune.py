@@ -3,7 +3,7 @@
 The default is HingRoBERTa (l3cube-pune/hing-roberta) with full fine-tuning.
 HingRoBERTa is XLM-RoBERTa base further pretrained on Hinglish (Hindi-English
 in Roman script), so it knows Roman-script Hindi/Urdu as well as Urdu script.
-On our test set it beat the TF-IDF baseline by 3.3 macro-F1 points, while
+On our test set it beat the TF-IDF baseline by 3.6 macro-F1 points, while
 plain XLM-RoBERTa (LoRA or full) did not beat it. See reports/RESULTS.md.
 
 LoRA (use_lora=True) is kept for comparison: it trains about 0.5% of the
