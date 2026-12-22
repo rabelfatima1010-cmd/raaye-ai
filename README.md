@@ -111,6 +111,12 @@ Cleaning normalizes text, removes texts shorter than 3 characters, drops exact d
 6. ONNX export + int8 quantization; FastAPI service on Hugging Face Spaces
 7. Next.js dashboard on Vercel: upload reviews, trends, top complaints
 
+## Author
+
+**Rabel Fatima** · AI Engineer (AI Agents, RAG & Automation)
+
+[Portfolio](https://rabel-fatima.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/rabelfatima/) · [GitHub](https://github.com/rabelfatima1010-cmd)
+
 ## License
 
 MIT
