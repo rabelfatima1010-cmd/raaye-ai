@@ -55,7 +55,7 @@ _ROMAN_MAP: dict[str, str] = {
 
 _URL_RE = re.compile(r"https?://\S+|www\.\S+")
 _MENTION_RE = re.compile(r"@\w+")
-_REPEAT_RE = re.compile(r"(.)\1{2,}")  # 3+ repeats of one character
+_REPEAT_RE = re.compile(r"(\D)\1{2,}")  # 3+ repeats of one non-digit ("2000" stays)
 _LATIN_WORD_RE = re.compile(r"[a-z]+(?:'[a-z]+)?")
 _SPACE_RE = re.compile(r"\s+")
 

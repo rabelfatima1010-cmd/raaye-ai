@@ -12,6 +12,10 @@ def test_repeated_characters_are_squeezed():
     assert normalize_text("bohattttt zabardasttt!!!!") == "bohat zabardastt!!"
 
 
+def test_numbers_are_not_squeezed():
+    assert normalize_text("2000 rupay ka order 111") == "2000 rupay ka order 111"
+
+
 def test_urls_and_mentions_are_masked():
     assert normalize_text("@ali check https://x.com/a now") == "<user> check <url> now"
 

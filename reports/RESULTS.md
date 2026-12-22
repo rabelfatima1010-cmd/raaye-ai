@@ -1,5 +1,19 @@
 # Results: sentiment model comparison
 
+## v2: with English (in progress)
+
+Version 2 adds 7,499 English tweets (TweetEval sentiment, 2,500 per class) and splits each source separately, so the test sets differ from v1 and the numbers aren't directly comparable. Test set: 2,792 sentences (1,944 Roman Urdu, 750 English, 98 Urdu script).
+
+| Model | Overall macro-F1 | Roman Urdu | English | Urdu script |
+|---|---|---|---|---|
+| Majority class | 0.187 | | | |
+| TF-IDF + linear SVM (best on validation) | 0.654 | 0.672 | 0.593 | 0.653 |
+| HingRoBERTa, full fine-tuning | *Kaggle run pending* | | | |
+
+Text normalization adds 0.6 points to the baseline in v2 (0.648 without it).
+
+## v1: Urdu and Roman Urdu only
+
 All models were trained on the same 16,327 training sentences and scored once on the same 2,041 held-out test sentences (1,943 Roman Urdu, 98 Urdu script). The best epoch or configuration was picked on a separate 2,041-sentence validation split. Transformer runs used one Kaggle T4 GPU, fp16, batch 32, max length 128 and normalized text.
 
 ## Overall

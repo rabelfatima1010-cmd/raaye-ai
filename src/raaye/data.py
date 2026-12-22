@@ -51,9 +51,34 @@ def _load_urdu_script() -> pd.DataFrame:
     )
 
 
+ENGLISH_PER_CLASS = 2500
+
+
+def _load_english() -> pd.DataFrame:
+    """TweetEval sentiment (English tweets, 3 classes), balanced sample.
+
+    The full set has ~60k tweets. A balanced sample of 2,500 per class keeps
+    English from outweighing Urdu and Roman Urdu, the project's focus.
+    """
+    from datasets import concatenate_datasets, load_dataset
+
+    ds = load_dataset("cardiffnlp/tweet_eval", "sentiment")
+    names = ds["train"].features["label"].names  # ['negative', 'neutral', 'positive']
+    df = concatenate_datasets([ds[split] for split in ds]).to_pandas()
+    df = df.groupby("label", group_keys=False).sample(n=ENGLISH_PER_CLASS, random_state=42)
+    return pd.DataFrame(
+        {
+            "text": df["text"].to_numpy(),
+            "label": df["label"].map(lambda i: names[i]).to_numpy(),
+            "source": "english_tweets",
+        }
+    )
+
+
 SOURCES: dict[str, Callable[[], pd.DataFrame]] = {
     "roman_urdu_uci": _load_roman_urdu,
     "urdu_script": _load_urdu_script,
+    "english_tweets": _load_english,
 }
 
 
@@ -117,20 +142,26 @@ def clean(df: pd.DataFrame, min_chars: int = 3) -> tuple[pd.DataFrame, CleanRepo
 def split(
     df: pd.DataFrame, val_size: float = 0.1, test_size: float = 0.1, seed: int = 42
 ) -> dict[str, pd.DataFrame]:
-    """Stratified train/val/test split that keeps source and label ratios."""
-    strata = df["source"] + "|" + df["label"]
-    train_val, test = train_test_split(
-        df, test_size=test_size, stratify=strata, random_state=seed
-    )
-    strata_tv = train_val["source"] + "|" + train_val["label"]
-    train, val = train_test_split(
-        train_val,
-        test_size=val_size / (1 - test_size),
-        stratify=strata_tv,
-        random_state=seed,
-    )
+    """Label-stratified train/val/test split, done separately for each source.
+
+    Splitting per source means adding a new dataset never changes which
+    sentences of the existing sources land in the test set.
+    """
+    parts: dict[str, list[pd.DataFrame]] = {"train": [], "val": [], "test": []}
+    for _, src in df.sort_values(["source", "text_norm"]).groupby("source"):
+        train_val, test = train_test_split(
+            src, test_size=test_size, stratify=src["label"], random_state=seed
+        )
+        train, val = train_test_split(
+            train_val,
+            test_size=val_size / (1 - test_size),
+            stratify=train_val["label"],
+            random_state=seed,
+        )
+        parts["train"].append(train)
+        parts["val"].append(val)
+        parts["test"].append(test)
     return {
-        "train": train.reset_index(drop=True),
-        "val": val.reset_index(drop=True),
-        "test": test.reset_index(drop=True),
+        name: pd.concat(frames).sample(frac=1, random_state=seed).reset_index(drop=True)
+        for name, frames in parts.items()
     }

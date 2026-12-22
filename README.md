@@ -1,6 +1,6 @@
 # Raaye AI
 
-**Customer feedback intelligence for Pakistani businesses: understands Urdu script and Roman Urdu, including Roman Urdu mixed with English.**
+**Customer feedback intelligence for Pakistani businesses: understands Urdu script, Roman Urdu and English.**
 
 > *Raaye (رائے) means "opinion" in Urdu.*
 
@@ -11,7 +11,7 @@ Most Pakistani customers don't write reviews in English. They write *"khana acha
 | Capability | Status |
 |---|---|
 | Sentiment (negative / neutral / positive) for Urdu script and Roman Urdu | 🟢 Fine-tuned HingRoBERTa, 0.710 macro-F1 |
-| Pure English reviews | 🟡 Next: add an English dataset and measure it |
+| English | 🟡 7.5k English tweets added; baseline 0.593 macro-F1, transformer run pending |
 | Roman Urdu spelling normalization (`nhi / nai / nahin → nahi`) | 🟢 Done |
 | Aspect-based sentiment (food, delivery, price, staff, quality…) | ⚪ Planned |
 | Complaint categorization (late delivery, refund, rude staff, defect…) | ⚪ Planned |
@@ -19,6 +19,8 @@ Most Pakistani customers don't write reviews in English. They write *"khana acha
 | Business dashboard (Next.js on Vercel) | ⚪ Planned |
 
 ## Results
+
+The table below is **v1** (Urdu and Roman Urdu only). v2 adds English; its baseline numbers are in [reports/RESULTS.md](reports/RESULTS.md) and the transformer run is pending.
 
 Same 2,041 held-out test sentences for every model. The model was picked on a separate validation split, and the test split was used once.
 
@@ -95,14 +97,15 @@ Locally with a GPU: `pip install -e ".[train]"`, then `python scripts/finetune.p
 |---|---|---|---|
 | [Roman Urdu Data Set](https://huggingface.co/datasets/community-datasets/roman_urdu) (UCI Machine Learning Repository) | 19,433 | neg / neu / pos | Roman Urdu |
 | [Urdu_sentiment](https://huggingface.co/datasets/sepidmnorozy/Urdu_sentiment) | 976 | neg / pos | Urdu |
+| [TweetEval sentiment](https://huggingface.co/datasets/cardiffnlp/tweet_eval) (balanced sample, 2,500 per class) | 7,499 | neg / neu / pos | English |
 
-Cleaning normalizes text, removes texts shorter than 3 characters, drops exact duplicates and drops texts that appear with **conflicting labels** (61 rows of label noise). Check each dataset's page for its license before commercial use.
+Cleaning normalizes text, removes texts shorter than 3 characters, drops exact duplicates and drops texts that appear with **conflicting labels**. Each source is split 80/10/10 separately, so adding a dataset never changes another source's test set. The Urdu_sentiment and TweetEval licenses are not clearly stated: check them before commercial use.
 
 ## Roadmap
 
 1. ~~Data pipeline, normalization, classical baselines~~
 2. ~~Fine-tune transformers on Kaggle: HingRoBERTa beats the baseline (0.710 vs 0.674)~~
-3. Add English reviews and measure English separately; compare with a zero-shot LLM
+3. English: data and baseline done; HingRoBERTa run pending. Then compare with a zero-shot LLM
 4. LLM-assisted labeling for aspects and complaint categories, with a human-checked sample
 5. Multi-task model: sentiment + aspects + categories
 6. ONNX export + int8 quantization; FastAPI service on Hugging Face Spaces
